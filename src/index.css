@@ -1055,3 +1055,24 @@ input[type="checkbox"] { accent-color: #3b82f6; width: 18px; height: 18px; flex-
 .agent-space-invitation { display:flex; justify-content:space-between; align-items:center; padding:24px; gap:20px; margin-bottom:24px; }
 .agent-space-invitation p { color:var(--ink-soft); line-height:1.6; font-size:12px; margin-top:8px; }
 @media(max-width:650px) { .agent-space-invitation {flex-direction:column;align-items:stretch;} }
+
+/* Capacity alerts: low disk space and swap growing on disk. */
+.capacity-alert-stack { display: grid; gap: 10px; margin-bottom: 18px; }
+.capacity-alert { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border: 1px solid #e0a06666; border-left: 4px solid #d98a3e; border-radius: 10px; background: var(--soft-orange); }
+.capacity-alert.critical { border-left-color: #c0392b; background: color-mix(in srgb, #c0392b 9%, var(--panel)); }
+.capacity-alert-icon { flex-shrink: 0; margin-top: 2px; color: #b45309; }
+.capacity-alert.critical .capacity-alert-icon { color: #c0392b; }
+.capacity-alert-copy { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.capacity-alert-copy strong { font-family: "Space Grotesk", sans-serif; font-size: 14px; color: var(--ink); }
+.capacity-alert-copy p { font-size: 12px; line-height: 1.55; }
+.capacity-alert-action { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; align-self: center; color: var(--brand); font-weight: 600; }
+.capacity-alert > .icon-button { flex-shrink: 0; align-self: center; }
+.tray-capacity { border-left: 3px solid #d98a3e; background: var(--soft-orange); padding: 12px 14px; border-radius: 7px; }
+.tray-capacity.critical { border-left-color: #c0392b; background: color-mix(in srgb, #c0392b 9%, var(--panel)); }
+.tray-capacity h2 { display: flex; gap: 7px; align-items: center; font-size: 14px; line-height: 1.25; }
+.tray-capacity h2 svg { flex-shrink: 0; color: #b45309; }
+.tray-capacity.critical h2 svg { color: #c0392b; }
+.tray-capacity p { margin-top: 6px; font-size: 12px; line-height: 1.5; }
+.tray-capacity-actions { display: flex; align-items: center; gap: 14px; margin-top: 9px; }
+.tray-capacity-actions .text-button { display: inline-flex; align-items: center; gap: 3px; padding: 0; }
+@media(max-width:650px) { .capacity-alert { flex-wrap: wrap; } .capacity-alert-copy { flex-basis: calc(100% - 45px); } .capacity-alert-action { margin-left: 35px; } }

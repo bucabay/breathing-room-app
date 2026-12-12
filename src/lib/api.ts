@@ -5,6 +5,7 @@ import type { Profile } from "./model";
 import { bundledCatalog, previewPlan, type CleanupPlan, type CleanupResult, type DiscoveryProgress } from "./cleanup";
 import { demoLive, demoLog, type LiveStatus, type ActivityLog, type MonitorConfig } from "./live";
 import type { AgentCleanupConnection, AgentCleanupRun, DiscoveryPolicy, InventoryPage, DailyApproval, DailyNotification } from "./agent-cleanup";
+import type { CapacityAlert } from "./capacity";
 import { metricsCache } from "./metrics-cache";
 import { stripeCheckoutUrl, previewQuota, type AiCareBillingStatus, type CleanupQuota } from "./ai-care";
 import billingConfig from "../billing-config.json";
@@ -242,6 +243,8 @@ export const api = {
   },
   async dailyApprovals():Promise<DailyApproval[]>{return native?invoke("daily_approvals"):[];},
   async revokeDailyApproval(key:string):Promise<void>{if(native)await invoke("revoke_daily_approval",{key});},
+  async capacityAlerts():Promise<CapacityAlert[]>{return native?invoke("capacity_alerts"):[];},
+  async dismissCapacityAlert(kind:string):Promise<void>{if(native)await invoke("dismiss_capacity_alert",{kind});},
   async dailyNotifications():Promise<DailyNotification[]>{return native?invoke("daily_notifications"):[];},
   async markDailyNotificationSeen(id:string):Promise<void>{if(native)await invoke("mark_daily_notification_seen",{id});},
   async reveal(path: string): Promise<void> { if (native) await invoke("reveal_path", { path }); },

@@ -10,7 +10,7 @@ import { AssistantConversation } from "./assistant-conversation";
 import { assistantHistory, type AssistantTurn } from "@/lib/assistant";
 import { api, native } from "@/lib/api";
 import type { AgentCleanupConnection, AgentCleanupRun, InventoryPage } from "@/lib/agent-cleanup";
-import { pendingCleanupActions, defaultDiscoveryPolicy } from "@/lib/agent-cleanup";
+import { defaultCleanupRequest, pendingCleanupActions, defaultDiscoveryPolicy } from "@/lib/agent-cleanup";
 import { reviewStorageLocations } from "@/lib/review-storage";
 import { formatBytes, type AppGroup, type Page, type Profile } from "@/lib/model";
 
@@ -20,7 +20,7 @@ export function CleanupAssistant({ active, request, requestScope, requestDaily, 
   onFocusChange: (focused: boolean) => void;
   requestDaily?:boolean;requestedRunId?:string;runReviewRequest?:number;
 }) {
-  const [input, setInput] = useState("Free up disk space. Clean reproducible caches and generated files; keep my personal files.");
+  const [input, setInput] = useState(defaultCleanupRequest);
   const [dockInput, setDockInput] = useState("");
   const [connection, setConnection] = useState<AgentCleanupConnection | null>(null);
   const [model, setModel] = useState("@cf/qwen/qwen3-30b-a3b-fp8");
@@ -156,7 +156,7 @@ export function CleanupAssistant({ active, request, requestScope, requestDaily, 
   useEffect(() => {
     if (request !== previousRequest.current && active && connection && !disabled && !busy) {
       previousRequest.current = request;
-      const text = requestScope ? `Check this location and propose safe cleanup: ${requestScope}` : "Free up disk space. Verify reproducible caches and generated files, and keep personal files.";
+      const text = requestScope ? `Check this location and propose safe cleanup: ${requestScope}` : defaultCleanupRequest;
       setInput(text); void inspect(text, requestScope,requestDaily);
     }
   }, [request, active, connection, disabled, busy,requestDaily]);
@@ -210,7 +210,7 @@ export function CleanupAssistant({ active, request, requestScope, requestDaily, 
       {run && showPlan && <section className="agent-cleanup-plan" aria-labelledby="agent-plan-title">
         <div className="agent-cleanup-plan-heading"><div><h2 id="agent-plan-title">Ready for cleanup</h2><p>Verified cleanup methods. Choose locations, then approve.</p></div><span>{formatBytes(estimated)}<small>measured selected locations</small></span></div>
         {pending.length > 0 && <CleanupActionList actions={pending} selected={selected} onSelected={setSelected} onApprove={ids => void approve(ids)} disabled={disabled || loginRequired || !!busy}/>}
-        {!pending.length ? <div className="empty-state"><FolderSearch size={28}/><p>{run.outcomes.length ? "All planned actions have been attempted." : "No supported cleanup actions in this plan. Manual inspection is separate below."}</p></div> : <div className="agent-cleanup-approval"><div><strong>{chosen.length} cleanup actions selected</strong><p>{loginRequired ? "Sign in required to use the agent" : "Prune may remove less than measured. Empty Trash separately to reclaim its space."}</p><small>Approvals remember the exact location and method for Daily care; revoke them there.</small></div><Button className="big-button" disabled={!chosen.length || disabled || loginRequired || !!busy} onClick={() => void approve()}><Check/>Approve selected cleanup<ArrowRight/></Button></div>}
+        {!pending.length ? <div className="empty-state"><FolderSearch size={28}/><p>{run.outcomes.length ? "All planned actions have been attempted." : "No supported cleanup actions in this plan. Manual inspection is separate below."}</p></div> : <div className="agent-cleanup-approval"><div><strong>{chosen.length} cleanup actions selected</strong><p>{loginRequired ? "Sign in required to use the agent" : "Prune may remove less than measured. Empty Trash separately to reclaim its space."}</p><small>Approvals remember the exact location and method for AI care and later reviews; revoke them in Daily care.</small></div><Button className="big-button" disabled={!chosen.length || disabled || loginRequired || !!busy} onClick={() => void approve()}><Check/>Approve selected cleanup<ArrowRight/></Button></div>}
       </section>}
       {run?.discovery && !showResults && <ReviewStorage key={run.id} items={reviewStorageLocations(run.discovery.reviewLocations || [], [...(run.discovery.inventory?.largest || []), ...(inventoryPage?.entries || [])])} onReveal={path => void api.reveal(path).catch(error => setError(String(error)))}/>}
       {run?.discovery && !showResults && <details className="cleanup-inspection-details"><summary>Inspection details <ChevronDown size={16}/></summary><p>{run.overview}</p>

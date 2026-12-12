@@ -1,3 +1,7 @@
+// Keep identical to cleanup_session::DEFAULT_CLEANUP_REQUEST so manual cleanup
+// and scheduled AI Care send the same discovery request.
+export const defaultCleanupRequest = "Free up disk space. Verify reproducible caches and generated files, and keep personal files.";
+
 export interface AgentCleanupAction {
   id: string; title: string; reason: string; impact: string; kind: "command" | "trash";
   paths: string[]; command: string[]; cwd?: string | null; estimatedBytes: number;

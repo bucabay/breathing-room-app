@@ -1,26 +1,31 @@
-# Breathing Room 0.1.0-preview.2
+# Breathing Room 0.1.0-preview.3
 
 **Preview build for testing and development. Not a production-ready release.**
 
 ## What's new
 
-- **Monthly cleanup allowance.** Free accounts get 4 agent cleanups per calendar
-  month. AI Care includes 100 cleanups per month. One cleanup is one new agent
-  run; reviewing an existing plan, local scans, and approving saved actions do
-  not spend another slot. The allowance resets on the 1st of each month.
-- **Clear allowance prompts.** When the allowance is used up, a top banner explains
-  the limit and remaining reset date, and the app offers AI Care. Local tools
-  still work without a subscription.
-- **Restart guidance for swap.** When swap in use (or swap files on disk) reaches
-  2 GB, the Space view shows a visible recommendation to restart. macOS rebuilds
-  swap and the sleep image at boot; Breathing Room never deletes them while macOS
-  is using them.
-- **Command-line diagnostics.** The same Rust package now offers a read-only CLI
-  for storage scans, app/process summaries, and disk measurements. Run
-  `breathing-room --help` for the available commands.
-- **More reliable local inspection.** Additional restart-space measurement,
-  process and inventory improvements, and a more resilient inference fallback
-  chain for hosted AI Care.
+- **Capacity alerts before disk space runs out.** Breathing Room now watches
+  free space in the background. Below 10 GB it sends a notification, shows an
+  in-app banner, and opens the menu-bar Activity overlay when the main window is
+  not focused. Below 2 GB the alert escalates. The disk alert links directly to
+  the Space cleanup flow.
+- **High-swap alerts with restart guidance.** When macOS swap usage or swap
+  files reach 2 GB, the alert explains that macOS owns swap and recommends a
+  restart. Breathing Room never deletes swap files. The alert becomes critical
+  at 8 GB and stays quiet until the situation clears or escalates.
+- **AI Care reuses manual cleanup approvals.** Manual cleanup and scheduled AI
+  Care now send the same discovery request. Locations approved in manual cleanup
+  are remembered for AI Care, and locations approved in AI Care are remembered
+  for later runs. Accepting a location once is enough for scheduled care to
+  clean it automatically next time.
+- **Approved locations reappear in manual reviews.** Manual cleanup still asks
+  for explicit approval every time, but it now reattaches previously approved
+  locations that the fresh scan missed (for example a recreated workspace
+  `node_modules` tree or build output). Each location is revalidated and
+  re-measured before it appears.
+- **More reliable approval matching.** The saved approval log is reconciled on
+  every read, normalizes equivalent native validation rules, migrates older
+  keys without duplicates, and keeps revoked approvals revoked.
 
 ## Download
 
@@ -55,8 +60,10 @@
 - In-app updates are configured with a pinned public key and HTTPS preview feed.
   Downloads, installation, and restart require your approval. Update signatures
   do not mean the app is Apple-notarized. This preview continues the existing
-  feed; cross-version installation from the previous preview still needs a real
-  installed upgrade test.
+  feed; a real cross-version installation from `0.1.0-preview.2` still needs to
+  be performed before claiming that upgrade path was validated.
+- Capacity alerts run while Breathing Room is running, including in the menu
+  bar. Quitting the app stops the background checks.
 - Scheduled care requires the app to remain running, including in the menu bar.
   Busy or low-battery Macs may run later.
 - The direct-distribution build is not App Sandbox restricted. macOS privacy

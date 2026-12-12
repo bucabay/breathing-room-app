@@ -38,6 +38,24 @@ struct History {
     previous: Option<Sample>,
 }
 
+/// The swap portion of `inspect`, without the slower snapshot and sleep-image
+/// work. Capacity alerts poll this every minute while the app is running.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SwapMeasurement {
+    pub total_bytes: Option<u64>,
+    pub used_bytes: Option<u64>,
+    pub free_bytes: Option<u64>,
+    pub file_bytes: u64,
+    pub files: u64,
+}
+
+pub fn measure_swap() -> SwapMeasurement {
+    let mut warnings = Vec::new();
+    let (total_bytes, used_bytes, free_bytes) = swap_usage(&mut warnings);
+    let (file_bytes, files) = swap_files(&mut warnings);
+    SwapMeasurement { total_bytes, used_bytes, free_bytes, file_bytes, files }
+}
+
 pub fn inspect() -> Value {
     match system::user_home() {
         Ok(home) => inspect_at(&home),

@@ -14,6 +14,8 @@ import { CleanupQuotaBanner } from "@/components/cleanup-quota-banner";
 import { trashCompletion } from "@/lib/cleanup-results";
 import { SpaceView } from "@/components/space-view";
 import { RestartSpaceCard } from "@/components/restart-space";
+import { CapacityAlertBanners } from "@/components/capacity-alerts";
+import type { CapacityAlert } from "@/lib/capacity";
 import type { SpaceTab } from "@/lib/space-view";
 import { LiveStatusBar } from "@/components/live-status";
 import { ActivityPage } from "@/components/activity-page";
@@ -64,6 +66,7 @@ function App() {
   const [approvalsOpen,setApprovalsOpen]=useState(false);
   useEffect(()=>{if(page!=="daily")setApprovalsOpen(false);},[page]);
   const [dailyNotifications,setDailyNotifications]=useState<DailyNotification[]>([]);
+  const [capacityAlerts,setCapacityAlerts]=useState<CapacityAlert[]>([]);
   const [nativeActivity, setNativeActivity] = useState<Awaited<ReturnType<typeof api.activity>>>(null);
   const [assistantBusy, setAssistantBusy] = useState("");
   const [assistantFocused, setAssistantFocused] = useState(false);
@@ -133,6 +136,18 @@ function App() {
   const reviewDaily=useCallback((id:string)=>{if(assistantBusy){notify("Your agent is still running. Review these findings after it finishes.");return;}setRequestedRunId(id);setRunReviewRequest(n=>n+1);setPage("assistant");void api.markDailyNotificationSeen(id).then(refreshDaily).catch(error=>notify(String(error),true));},[assistantBusy,refreshDaily,notify]);
   useEffect(()=>{if(!native)return;const listener=listen<DailyNotification>("daily-care-updated",()=>refreshDaily());return()=>{void listener.then(unlisten=>unlisten());};},[refreshDaily]);
   useEffect(()=>{if(!native)return;const listener=listen<string>("daily-care-review",event=>{if(event.payload)reviewDaily(event.payload);else setPage("daily");});return()=>{void listener.then(unlisten=>unlisten());};},[reviewDaily]);
+  useEffect(()=>{
+    if(!native)return;
+    let live=true;
+    const apply=(alerts:CapacityAlert[])=>{if(live)setCapacityAlerts(alerts);};
+    void api.capacityAlerts().then(apply).catch(()=>{});
+    const listener=listen<CapacityAlert[]>("capacity-alerts",event=>apply(event.payload));
+    return()=>{live=false;void listener.then(unlisten=>unlisten());};
+  },[]);
+  const dismissCapacityAlert=useCallback((kind:CapacityAlert["kind"])=>{
+    setCapacityAlerts(current=>current.filter(alert=>alert.kind!==kind));
+    void api.dismissCapacityAlert(kind).catch(error=>notify(String(error),true));
+  },[notify]);
   const refreshApps = useCallback(async () => {
     if (appRefresh.current) return;
     appRefresh.current = true; setAppsBusy(true);
@@ -293,6 +308,7 @@ function App() {
         {!cleanupFocused && maintenanceActivity && !operationCollapsed && <div id="expanded-operation" className="global-maintenance" role="status" aria-live="polite"><span className="global-maintenance-icon"><LoaderCircle className="spin" size={23} /></span><div><strong>{maintenanceActivity.title}</strong><p>{maintenanceActivity.detail}</p><small>{blocksAgent(maintenanceActivity) ? "Other maintenance waits until this operation finishes" : "Your agent is available while the disk map updates"}{maintenanceActivity.startedAt ? ` · running for ${Math.max(0, Math.floor((clock / 1000 - maintenanceActivity.startedAt) / 60))}m ${Math.max(0, Math.floor(clock / 1000 - maintenanceActivity.startedAt) % 60)}s` : ""}</small></div>{nativeActivity?.cancellable&&<button className="text-button" onClick={()=>void api.cleanupStop().catch(e=>notify(String(e),true))}>Stop discovery <X size={15}/></button>}<button className="text-button" onClick={() => setPage(maintenanceActivity.page)}>View operation <ChevronRight size={16}/></button><button className="icon-button" title="Dismiss to status bar" aria-label="Dismiss operation notification to status bar" onClick={() => setCollapsedOperation(operationKey)}><X size={16}/></button></div>}
         {trashNotice&&<TrashCleanupNotice key={trashNotice.key} bytes={trashNotice.bytes} preview={!native} onOpen={()=>void api.openTrash().catch(error=>notify(String(error),true))} onDismiss={()=>setTrashNotice(null)}/>}
       </div>}
+      {!cleanupFocused&&capacityAlerts.length>0&&<CapacityAlertBanners alerts={capacityAlerts} onOpenSpace={()=>setPage("space")} onDismiss={dismissCapacityAlert}/>}
       {page === "home" && <>
           <div className="page-heading"><div><h1>Room to do your thing.</h1><p>Your space, your apps, a little less clutter.</p></div><Button className="big-button assistant-clean-button" onClick={() => reviewWithAi()} disabled={quotaBlocked || agentBlocked || !!assistantBusy || capabilities.sandboxed}><Sparkles />Clean up my Mac</Button></div>
         <section className="overview-grid" aria-label="Mac overview">

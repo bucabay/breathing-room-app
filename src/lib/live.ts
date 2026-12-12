@@ -1,5 +1,5 @@
-export interface AlertConfig { enabled: boolean; cpuEnabled: boolean; writesEnabled: boolean; cpuThreshold: number; writeMbPerSecond: number; sustainedSeconds: number; cooldownSeconds: number }
-export const defaultAlerts: AlertConfig = { enabled:true, cpuEnabled:true, writesEnabled:true, cpuThreshold:100, writeMbPerSecond:50, sustainedSeconds:30, cooldownSeconds:300 };
+export interface AlertConfig { enabled: boolean; cpuEnabled: boolean; writesEnabled: boolean; diskEnabled: boolean; swapEnabled: boolean; cpuThreshold: number; writeMbPerSecond: number; sustainedSeconds: number; cooldownSeconds: number }
+export const defaultAlerts: AlertConfig = { enabled:true, cpuEnabled:true, writesEnabled:true, diskEnabled:true, swapEnabled:true, cpuThreshold:100, writeMbPerSecond:50, sustainedSeconds:30, cooldownSeconds:300 };
 export interface MonitorConfig { enabled: boolean; fileEvents: boolean; processIo: boolean; intervalSeconds: number; alerts: AlertConfig }
 export interface Anomaly { id:number; kind:string; name:string; path:string; value:number; threshold:number; since:number; acknowledged:boolean }
 export interface LiveStatus {

@@ -467,6 +467,14 @@ fn spawn_inspection(home:PathBuf,id:String){
                 Ok((overview,actions))
             });
         let reviewed=update(&h,&rid,|current|{if current.status=="cancelled"{return Ok(());}match parsed{Ok((overview,actions))=>{current.status="review".into();current.overview=overview;current.automatic_ids=actions.iter().filter(|a|a.mode=="automatic").map(|a|a.id.clone()).collect();current.actions=actions;},Err(error)=>{current.status="failed".into();current.error=Some(error);}}Ok(())});
+        // Both manual and scheduled reviews re-attach saved approvals that the
+        // fresh scan intentionally skipped (for example node_modules trees).
+        // Each one is revalidated and measured. Manual runs show them for
+        // explicit approval; scheduled runs may auto-execute them.
+        let reviewed=match reviewed{
+            Ok(run) if run.status=="review"=>{let _=update(&h,&rid,|current|crate::daily_care::attach_approved_actions(&h,current));Ok(load(&h,&rid).unwrap_or(run))},
+            other=>other
+        };
         if let Ok(reviewed)=reviewed{
             if reviewed.discovery_options.daily_care{
                 let ids=if reviewed.status=="review"{crate::daily_care::approved_ids(&h,&reviewed)}else{Ok(vec![])};
@@ -493,6 +501,11 @@ pub fn resume(id:String)->Result<(),String>{
 fn resumable_failure(error:Option<&str>)->bool{
     error.is_some_and(|error|error.starts_with("Agent connection interrupted.")||error.starts_with("Inspection reached its time limit.")||error.starts_with("The app stopped during this run."))
 }
+/// The one request used by manual cleanup and scheduled AI Care. Keeping the
+/// wording identical keeps the agent's discovery context identical too; the
+/// native scanning lanes already share the same code path.
+pub const DEFAULT_CLEANUP_REQUEST:&str="Free up disk space. Verify reproducible caches and generated files, and keep personal files.";
+
 #[derive(Clone,Copy)]enum ApprovalSource{User,Daily,Automatic}
 pub fn approve(id:String,ids:Vec<String>)->Result<(),String>{authorize_and_execute(id,ids,ApprovalSource::User)}
 fn authorize_and_execute(id:String,ids:Vec<String>,source:ApprovalSource)->Result<(),String>{

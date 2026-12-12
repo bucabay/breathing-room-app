@@ -23,6 +23,8 @@ mod fswatch;
 mod native;
 #[cfg(feature = "gui")]
 mod activity_panel;
+#[cfg(feature = "gui")]
+mod capacity;
 pub mod processes;
 #[cfg(feature = "gui")]
 mod state;
@@ -57,6 +59,16 @@ pub(crate) mod gui {
     #[tauri::command]
     fn configure_monitor(config: monitor::Config, service: State<'_, MonitorService>) -> Result<(),String> {
         service.monitor.as_ref().ok_or("Monitor unavailable")?.configure(config)
+    }
+    #[tauri::command]
+    fn capacity_alerts(service: State<'_, capacity::CapacityService>) -> Vec<capacity::CapacityAlert> {
+        capacity::current(service.inner())
+    }
+    #[tauri::command]
+    fn dismiss_capacity_alert(app: tauri::AppHandle, kind: String, service: State<'_, capacity::CapacityService>) -> Result<(),String> {
+        let visible=capacity::dismiss(service.inner(),&kind)?;
+        let _=app.emit("capacity-alerts",visible);
+        Ok(())
     }
 
     fn scopes(engine: &Shared) -> Vec<native::Scope> {
@@ -542,7 +554,7 @@ pub(crate) mod gui {
             if due&&!native::sandboxed()&&std::time::Instant::now()>=retry_after&&!system::on_low_battery()&&!system::busy() {
                 let settings=scheduler.data.lock().map(|data|data.settings.clone()).unwrap_or_default();
                 let options=cleanup_discovery::Options{profiles:settings.profiles,roots:settings.scan_paths,daily_care:true,..Default::default()};
-                match cleanup_session::inspect_configured("Free up disk space. Clean reproducible caches and generated files; keep my personal files.".into(),String::new(),false,options){
+                match cleanup_session::inspect_configured(cleanup_session::DEFAULT_CLEANUP_REQUEST.into(),String::new(),false,options){
                     Ok(_)=>{if let Ok(mut data)=scheduler.data.lock(){data.last_daily_day=day;}let _=scheduler.save();},
                     Err(error)=>{retry_after=std::time::Instant::now()+Duration::from_secs(900);scheduler.record("Daily care deferred",&error,0,"daily");}
                 }
@@ -559,6 +571,8 @@ pub(crate) mod gui {
                     Err(error)=>MonitorService{monitor:None,error},
                 };
                 app.manage(service);
+                let capacity=capacity::CapacityService::new();
+                app.manage(capacity.clone());
                 {use tauri_plugin_notification::NotificationExt;
                     let handle=app.handle().clone();let shared=handle.state::<Shared>().inner().clone();
                     daily_care::set_publisher(Arc::new(move|notification,notify_system|{
@@ -569,6 +583,14 @@ pub(crate) mod gui {
                     let handle=app.handle().clone();
                     app.notification().on_action(move|action|{
                         if action.action_id()!="tap"{return;}
+                        let capacity_kind=action.notification().and_then(|n|n.extra().get("capacityKind")).and_then(|v|v.as_str()).map(str::to_owned);
+                        if let Some(kind)=capacity_kind {
+                            let handle=handle.clone();std::thread::spawn(move||{
+                                if let Some(window)=handle.get_webview_window("main"){let _=window.show();let _=window.unminimize();let _=window.set_focus();}
+                                let _=handle.emit("navigate-main",serde_json::json!({"page":"space","source":kind}));
+                            });
+                            return;
+                        }
                         let id=action.notification().and_then(|n|n.extra().get("runId")).and_then(|v|v.as_str()).map(str::to_owned);
                         let handle=handle.clone();std::thread::spawn(move||{
                             let id=id.filter(|id|daily_care::notifications().is_ok_and(|items|items.iter().any(|n|&n.run_id==id))).unwrap_or_default();
@@ -617,6 +639,7 @@ pub(crate) mod gui {
                 }
                 tray.build(app)?;
                 activity_panel::setup(app)?;
+                capacity::start(app.handle().clone(),capacity.monitor.clone());
                 Ok(())
             })
             .on_window_event(|window, event| {
@@ -649,6 +672,8 @@ pub(crate) mod gui {
                 activity_panel::pin_activity_panel,
                 activity_panel::activity_panel_state,
                 activity_panel::open_activity_main,
+                capacity_alerts,
+                dismiss_capacity_alert,
                 scan_storage,
                 scan_volume,
                 cached_volume,

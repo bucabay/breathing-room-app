@@ -8,6 +8,8 @@ pub struct AlertConfig {
     pub enabled: bool,
     pub cpu_enabled: bool,
     pub writes_enabled: bool,
+    pub disk_enabled: bool,
+    pub swap_enabled: bool,
     pub cpu_threshold: f64,
     pub write_mb_per_second: f64,
     pub sustained_seconds: u64,
@@ -15,8 +17,8 @@ pub struct AlertConfig {
 }
 impl Default for AlertConfig {
     fn default() -> Self {
-        Self { enabled: true, cpu_enabled: true, writes_enabled: true, cpu_threshold: 100.0,
-            write_mb_per_second: 50.0, sustained_seconds: 30, cooldown_seconds: 300 }
+        Self { enabled: true, cpu_enabled: true, writes_enabled: true, disk_enabled: true, swap_enabled: true,
+            cpu_threshold: 100.0, write_mb_per_second: 50.0, sustained_seconds: 30, cooldown_seconds: 300 }
     }
 }
 impl AlertConfig {
@@ -123,6 +125,7 @@ mod tests {
     }
     #[test] fn invalid_preferences_rejected_and_old_preferences_default() {
         let c:AlertConfig=serde_json::from_str("{}").unwrap(); assert!(c.validate().is_ok());
+        assert!(c.disk_enabled&&c.swap_enabled);
         assert!(AlertConfig{ cpu_threshold:f64::NAN,..c }.validate().is_err());
     }
     #[test] fn disk_writes_and_cpu_have_independent_episodes() {

@@ -5,6 +5,7 @@ use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 #[derive(Default)]
 pub struct PanelState { pub pinned: AtomicBool, pub focused: AtomicBool, showing: AtomicBool, opened: Mutex<Option<std::time::Instant>>, dismissed:Mutex<Option<std::time::Instant>> }
 
+pub fn is_visible(app:&tauri::AppHandle)->bool {app.state::<PanelState>().showing.load(Ordering::Relaxed)}
 pub fn dismiss(app:&tauri::AppHandle) {
     let state=app.state::<PanelState>();
     if state.showing.load(Ordering::Relaxed) {if let Ok(mut at)=state.dismissed.lock(){*at=Some(std::time::Instant::now());}}
